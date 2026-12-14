@@ -1,6 +1,6 @@
 import 'package:fast_equatable/src/domain/engines/abstract/i_hash_engine.dart';
 import 'package:fast_equatable/src/domain/engines/jenkins_hash_engine.dart';
-import 'package:fast_equatable/src/helpers/equality.dart';
+import 'package:fast_equatable/src/helpers/value_equality.dart';
 import 'package:meta/meta.dart';
 
 // ignore: missing_override_of_must_be_overridden
@@ -28,7 +28,7 @@ mixin FastEquatable {
   /// To preserve the `==`/`hashCode` contract, equal instances of the same
   /// runtime type must resolve to the same hash engine behavior.
   ///
-  /// Equality may use `hashCode` as a fast reject before comparing
+  /// Equality may use cached hashes as a fast reject before comparing
   /// [hashParameters] directly.
   IHashEngine get hashEngine => const JenkinsHashEngine();
 
@@ -52,6 +52,46 @@ mixin FastEquatable {
     return identical(this, other) ||
         (other is FastEquatable &&
             runtimeType == other.runtimeType &&
-            fastEquals(this, other));
+            _equalsSameType(other));
   }
+
+  /// Compares with [other], which has the same runtime type and therefore
+  /// also mixes in [FastEquatable] and has a hash cache.
+  bool _equalsSameType(FastEquatable other) {
+    // Cached hashes only reject unequal objects early: computing them here
+    // would cost more than comparing.
+    final hash = _cachedHash;
+    final otherHash = other._cachedHash;
+    if (hash != null &&
+        otherHash != null &&
+        hash != otherHash &&
+        cacheHash &&
+        other.cacheHash) {
+      return false;
+    }
+
+    return fastEquals(this, other);
+  }
+}
+
+const _valueEquality = ValueEquality();
+
+/// Compares the [FastEquatable.hashParameters] of [main] and [other].
+///
+/// Works with any [FastEquatable] implementation, including classes that
+/// implement it as an interface instead of mixing it in.
+bool fastEquals(FastEquatable main, FastEquatable other) {
+  if (identical(main, other)) return true;
+
+  final params = main.hashParameters;
+  final otherParams = other.hashParameters;
+
+  final length = params.length;
+  if (length != otherParams.length) return false;
+
+  for (var i = 0; i < length; i++) {
+    if (!_valueEquality.equals(params[i], otherParams[i])) return false;
+  }
+
+  return true;
 }

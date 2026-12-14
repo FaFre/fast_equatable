@@ -24,10 +24,9 @@ class JenkinsHashEngine implements IHashEngine {
   @pragma("vm:prefer-inline")
   int calculateHash(List<Object?> hashParameters) {
     if (hashParameters.isEmpty) {
-      throw ArgumentError.value(
-        'No hash parameters provided',
-        '$hashParameters',
-      );
+      // Instances without fields are all equal, so they share one hash: the
+      // hash of an empty sequence.
+      return _finish(0);
     } else if (hashParameters.length == 1) {
       return secureHash(hashParameters.first);
     }

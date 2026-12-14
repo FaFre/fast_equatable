@@ -132,11 +132,11 @@ void main(List<String> args) {
 
   final rawRandsVal1 = List.generate(
       nRawAcc,
-      (_) => Uint64List.fromList(
+      (_) => Uint32List.fromList(
           List.generate(nRawSize, (_) => rand.nextInt(nAcc))));
   final rawRandsVal2 = List.generate(
       nRawAcc,
-      (_) => Uint64List.fromList(
+      (_) => Uint32List.fromList(
           List.generate(nRawSize, (_) => rand.nextInt(nAcc))));
 
   print('Running benchmark on list of strings...');
